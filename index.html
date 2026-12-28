@@ -54,23 +54,20 @@
     box-shadow: 0 10px 32px rgba(255, 105, 180, 0.35);
   }
 
-  .dpad-btn {
-    background: rgba(255, 252, 248, 0.82);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1.5px solid rgba(194, 155, 89, 0.5);
-    color: #3d3024;
-    box-shadow: 0 6px 18px rgba(32, 22, 16, 0.18);
-    transition: transform 0.08s ease, background 0.12s ease;
+  .joystick-base {
+    background: rgba(255, 252, 248, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 2px solid rgba(194, 155, 89, 0.65);
+    box-shadow: 0 10px 26px rgba(32, 22, 16, 0.24);
     touch-action: none;
   }
 
-  .dpad-btn:active,
-  .dpad-btn.pressed {
-    transform: scale(0.91);
-    background: rgba(212, 168, 92, 0.94);
-    color: #fff;
-    border-color: #fff;
+  .joystick-knob {
+    background: linear-gradient(135deg, rgba(224, 176, 94, 0.96), rgba(218, 108, 154, 0.92));
+    border: 2.5px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 6px 18px rgba(42, 24, 28, 0.32);
+    touch-action: none;
   }
 
   .jump-btn {
@@ -155,6 +152,13 @@
     </button>
   </div>
 
+  <!-- Upper-Right Touch Look Zone (Drag to orbit view; releases back to auto-follow) -->
+  <div
+    id="upper-right-look-zone"
+    class="fixed top-16 right-4 z-10 w-44 h-44 sm:w-56 sm:h-56 rounded-3xl"
+    aria-label="Drag to look around"
+  ></div>
+
   <!-- Desktop Subtle Controls Hint -->
   <div class="hidden sm:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
     <div class="glass-panel rounded-full px-4 py-2 text-xs font-medium text-stone-600 flex items-center gap-3">
@@ -166,17 +170,9 @@
     </div>
   </div>
 
-  <!-- Mobile On-Screen D-Pad (Bottom-Left) -->
-  <div id="mobile-dpad" class="fixed bottom-6 left-5 z-20 grid grid-cols-3 grid-rows-3 gap-2 w-36 h-36 sm:w-40 sm:h-40">
-    <div></div>
-    <button type="button" data-dir="forward" class="dpad-btn rounded-2xl flex items-center justify-center text-lg font-bold" aria-label="Move Forward">▲</button>
-    <div></div>
-    <button type="button" data-dir="left" class="dpad-btn rounded-2xl flex items-center justify-center text-lg font-bold" aria-label="Move Left">◀</button>
-    <div class="rounded-2xl bg-stone-800/10 border border-white/40"></div>
-    <button type="button" data-dir="right" class="dpad-btn rounded-2xl flex items-center justify-center text-lg font-bold" aria-label="Move Right">▶</button>
-    <div></div>
-    <button type="button" data-dir="backward" class="dpad-btn rounded-2xl flex items-center justify-center text-lg font-bold" aria-label="Move Backward">▼</button>
-    <div></div>
+  <!-- Mobile Analog Joystick (Bottom-Left) -->
+  <div id="mobile-joystick" class="fixed bottom-7 left-6 z-20 w-32 h-32 sm:w-36 sm:h-36 rounded-full joystick-base flex items-center justify-center">
+    <div id="joystick-knob" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full joystick-knob pointer-events-none" style="transform: translate(0px, 0px);"></div>
   </div>
 
   <!-- Mobile Jump Button (Bottom-Right) -->
@@ -189,8 +185,6 @@
 <script>
   /* ==========================================================================
    * 1. MUSEUM CONFIGURATION — PLUG IN YOUR OWN PHOTOS & NAMES RIGHT HERE!
-   *    Simply replace `photoUrl: ""` with your image path (e.g. "pic1.jpg")
-   *    or an online image URL. Leave empty ("") for the blank gallery canvas.
    * ========================================================================== */
   const MUSEUM_CONFIG = {
     name: "OUR STORY MUSEUM",
@@ -198,7 +192,7 @@
 
     // Player physics & movement
     moveSpeed: 6.2,
-    jumpVelocity: 7.4,
+    jumpVelocity: 7.8,
     gravity: 19.5,
     cameraTurnSpeed: 2.0,
 
@@ -216,15 +210,12 @@
       { id: "FA-6", room: "First Anniversary", label: "Blank Frame • First Anniv #6", wall: "fa-south", x: -12.6, y: 2.35, z:  4.9,  w: 2.4, h: 2.0, rotY: Math.PI,     photoUrl: "" },
 
       // --- ROOM 2: 2ND TO 4TH ANNIV (1F, East Wing) ---
-      // 2nd Anniv Section (North Wall)
       { id: "A24-1", room: "2nd Anniv", label: "2nd Anniv • #1", wall: "a24-north", x: 11.4, y: 2.35, z: -4.9, w: 2.3, h: 1.85, rotY: 0, photoUrl: "" },
       { id: "A24-2", room: "2nd Anniv", label: "2nd Anniv • #2", wall: "a24-north", x: 14.8, y: 2.35, z: -4.9, w: 2.3, h: 2.6,  rotY: 0, photoUrl: "" },
       { id: "A24-3", room: "2nd Anniv", label: "2nd Anniv • #3", wall: "a24-north", x: 18.2, y: 2.35, z: -4.9, w: 2.3, h: 1.85, rotY: 0, photoUrl: "" },
-      // 3rd Anniv Section (East Wall)
       { id: "A24-4", room: "3rd Anniv", label: "3rd Anniv • #4", wall: "a24-east", x: 20.9, y: 2.35, z: -2.8, w: 2.3, h: 1.85, rotY: -Math.PI / 2, photoUrl: "" },
       { id: "A24-5", room: "3rd Anniv", label: "3rd Anniv • #5", wall: "a24-east", x: 20.9, y: 2.35, z:  0.0, w: 2.5, h: 2.5,  rotY: -Math.PI / 2, photoUrl: "" },
       { id: "A24-6", room: "3rd Anniv", label: "3rd Anniv • #6", wall: "a24-east", x: 20.9, y: 2.35, z:  2.8, w: 2.3, h: 1.85, rotY: -Math.PI / 2, photoUrl: "" },
-      // 4th Anniv Section (South Wall)
       { id: "A24-7", room: "4th Anniv", label: "4th Anniv • #7", wall: "a24-south", x: 11.4, y: 2.35, z: 4.9, w: 2.3, h: 1.85, rotY: Math.PI, photoUrl: "" },
       { id: "A24-8", room: "4th Anniv", label: "4th Anniv • #8", wall: "a24-south", x: 14.8, y: 2.35, z: 4.9, w: 2.5, h: 2.0,  rotY: Math.PI, photoUrl: "" },
       { id: "A24-9", room: "4th Anniv", label: "4th Anniv • #9", wall: "a24-south", x: 18.2, y: 2.35, z: 4.9, w: 2.3, h: 2.6,  rotY: Math.PI, photoUrl: "" },
@@ -238,17 +229,14 @@
       { id: "SC-6", room: "Sweet Chats", label: "Chat Screenshot #6", wall: "sc-south", x: -12.1, y: 7.45, z:  -5.15, w: 2.0, h: 2.9, rotY: Math.PI,     photoUrl: "", style: "chat" },
 
       // --- ROOM 4: ✨ FIRST MEETUP ✨ (2F, Grand Center/North Showpiece Hall) ---
-      // Left Wall Assorted Sizes
       { id: "FM-1",  room: "First Meetup", label: "First Meetup #1",  x: -9.85, y: 7.5, z: -19.2, w: 2.1, h: 2.8, rotY: Math.PI / 2,  photoUrl: "", style: "royal" },
       { id: "FM-2",  room: "First Meetup", label: "First Meetup #2",  x: -9.85, y: 7.6, z: -22.5, w: 2.9, h: 2.1, rotY: Math.PI / 2,  photoUrl: "", style: "royal" },
       { id: "FM-3",  room: "First Meetup", label: "First Meetup #3",  x: -9.85, y: 7.4, z: -25.8, w: 2.3, h: 2.3, rotY: Math.PI / 2,  photoUrl: "", style: "royal" },
       { id: "FM-4",  room: "First Meetup", label: "First Meetup #4",  x: -9.85, y: 7.6, z: -29.2, w: 2.8, h: 2.0, rotY: Math.PI / 2,  photoUrl: "", style: "royal" },
-      // Right Wall Assorted Sizes
       { id: "FM-5",  room: "First Meetup", label: "First Meetup #5",  x:  9.85, y: 7.5, z: -19.2, w: 2.1, h: 2.8, rotY: -Math.PI / 2, photoUrl: "", style: "royal" },
       { id: "FM-6",  room: "First Meetup", label: "First Meetup #6",  x:  9.85, y: 7.6, z: -22.5, w: 2.9, h: 2.1, rotY: -Math.PI / 2, photoUrl: "", style: "royal" },
       { id: "FM-7",  room: "First Meetup", label: "First Meetup #7",  x:  9.85, y: 7.4, z: -25.8, w: 2.3, h: 2.3, rotY: -Math.PI / 2, photoUrl: "", style: "royal" },
       { id: "FM-8",  room: "First Meetup", label: "First Meetup #8",  x:  9.85, y: 7.6, z: -29.2, w: 2.8, h: 2.0, rotY: -Math.PI / 2, photoUrl: "", style: "royal" },
-      // Back Wall Flanking Frames
       { id: "FM-9",  room: "First Meetup", label: "First Meetup #9",  x: -6.2,  y: 7.6, z: -31.8, w: 2.6, h: 3.1, rotY: 0,            photoUrl: "", style: "royal" },
       { id: "FM-10", room: "First Meetup", label: "First Meetup #10", x:  6.2,  y: 7.6, z: -31.8, w: 2.6, h: 3.1, rotY: 0,            photoUrl: "", style: "royal" },
 
@@ -401,7 +389,6 @@
     ctx.lineWidth = isCenter ? 8 : 4;
     ctx.strokeRect(20, 20, 472, 344);
 
-    // Subtle photo icon
     ctx.strokeStyle = isCenter ? "#d4799a" : "#b8a894";
     ctx.lineWidth = 3;
     ctx.strokeRect(216, 108, 80, 56);
@@ -432,9 +419,10 @@
   }
 
   /* ==========================================================================
-   * 5. HELPER BUILDERS (Walls, Collision Boxes, Walkable Floors, Signs, Frames)
+   * 5. HELPER BUILDERS (Walls, Collision Boxes, Walkable Chairs/Benches, Signs)
    * ========================================================================== */
-  const solidColliders = []; // { minX, maxX, minZ, maxZ, minY, maxY }
+  const solidColliders = [];    // { minX, maxX, minZ, maxZ, minY, maxY }
+  const walkableSurfaces = [];  // { minX, maxX, minZ, maxZ, topY, baseY }
   const textureLoader = new THREE.TextureLoader();
 
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a957, roughness: 0.32, metalness: 0.65 });
@@ -486,12 +474,22 @@
     g.rotation.y = rotY;
     scene.add(g);
 
-    const hw = rotY === 0 ? 1.65 : 0.6;
-    const hd = rotY === 0 ? 0.6 : 1.65;
+    const isRotated = Math.abs(Math.sin(rotY)) > 0.5;
+    const hw = isRotated ? 0.56 : 1.62;
+    const hd = isRotated ? 1.62 : 0.56;
+    const seatTopY = y + 0.63;
+
     solidColliders.push({
       minX: x - hw, maxX: x + hw,
-      minY: y, maxY: y + 0.75,
+      minY: y, maxY: seatTopY,
       minZ: z - hd, maxZ: z + hd
+    });
+
+    walkableSurfaces.push({
+      minX: x - hw, maxX: x + hw,
+      minZ: z - hd, maxZ: z + hd,
+      topY: seatTopY,
+      baseY: y
     });
   }
 
@@ -518,6 +516,12 @@
     });
     g.position.set(x, y, z);
     scene.add(g);
+
+    solidColliders.push({
+      minX: x - 0.45, maxX: x + 0.45,
+      minY: y, maxY: y + 2.1,
+      minZ: z - 0.45, maxZ: z + 0.45
+    });
   }
 
   function addChandelier(x, y, z, tint = 0xffeec2, intensity = 0.55) {
@@ -556,7 +560,6 @@
   atriumFloor.receiveShadow = true;
   scene.add(atriumFloor);
 
-  // Welcoming red/rose runner from entrance
   const runnerMat = new THREE.MeshStandardMaterial({ color: 0xb64b6f, roughness: 0.85 });
   const entryRunner = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 16), runnerMat);
   entryRunner.rotation.x = -Math.PI / 2;
@@ -565,11 +568,8 @@
   scene.add(entryRunner);
 
   const ivoryWall = new THREE.MeshStandardMaterial({ color: 0xf8f3eb, roughness: 0.86 });
-  // Atrium outer front wall (behind spawn at z = +10)
   addSolidBox(20.4, 11, 0.4, 0, 5.5, 10.2, ivoryWall);
-  // Welcome Sign Banner right at the entrance area facing spawn
   addSign(7.2, 1.8, 0, 3.8, 9.95, Math.PI, MUSEUM_CONFIG.name, "WELCOME • EXPLORE 1F & 2F", "#fff8f0", "#7d4f2d", "#d4a957", null);
-  // Skylight roof over Atrium (high at y=11.2)
   const atriumRoof = new THREE.Mesh(new THREE.PlaneGeometry(20.4, 20.4), new THREE.MeshStandardMaterial({ color: 0xf1ebe0, roughness: 0.9 }));
   atriumRoof.position.set(0, 11.2, 0);
   atriumRoof.rotation.x = Math.PI / 2;
@@ -585,12 +585,10 @@
   addPottedPlant(-8.5, 0, 8.2);
   addPottedPlant(8.5, 0, 8.2);
 
-  // Atrium back wall (z = -10) lower level under 2F mezzanine
   addSolidBox(20.4, F2, 0.4, 0, F2 / 2, -10.2, ivoryWall);
-  // Atrium side walls (1F) with wide arch openings at z = -2.2 .. +2.2
   addSolidBox(0.4, F2, 7.8, -10, F2 / 2, -6.1, ivoryWall);
   addSolidBox(0.4, F2, 7.8, -10, F2 / 2,  6.1, ivoryWall);
-  addSolidBox(0.4, 1.3, 4.4, -10, F2 - 0.65, 0, ivoryWall, false, true, false); // arch header
+  addSolidBox(0.4, 1.3, 4.4, -10, F2 - 0.65, 0, ivoryWall, false, true, false);
 
   addSolidBox(0.4, F2, 7.8, 10, F2 / 2, -6.1, ivoryWall);
   addSolidBox(0.4, F2, 7.8, 10, F2 / 2,  6.1, ivoryWall);
@@ -664,13 +662,11 @@
     step.castShadow = true;
     scene.add(step);
 
-    // Gold trim strip on each stair edge
     const trim = new THREE.Mesh(new THREE.BoxGeometry(STAIR_HALF_W * 2 + 0.06, 0.05, 0.06), goldMat);
     trim.position.set(0, h, z + d / 2);
     scene.add(trim);
   }
 
-  // Staircase side railings (diagonal visual + collision walls)
   [-STAIR_HALF_W - 0.12, STAIR_HALF_W + 0.12].forEach((rx) => {
     const railLen = Math.hypot(STAIR_MAX_Z - STAIR_MIN_Z, F2);
     const angle = Math.atan2(F2, STAIR_MAX_Z - STAIR_MIN_Z);
@@ -695,19 +691,15 @@
   f2Deck.receiveShadow = true;
   scene.add(f2Deck);
 
-  // Safety glass & gold balcony railings overlooking the Atrium (leaving stair opening x=-2.4..2.4)
   addSolidBox(7.6, 1.05, 0.14, -6.2, F2 + 0.525, -10.05, glassRailMat, false, false, true);
   addSolidBox(7.6, 0.1,  0.22, -6.2, F2 + 1.05,  -10.05, goldMat, false, false, false);
   addSolidBox(7.6, 1.05, 0.14,  6.2, F2 + 0.525, -10.05, glassRailMat, false, false, true);
   addSolidBox(7.6, 0.1,  0.22,  6.2, F2 + 1.05,  -10.05, goldMat, false, false, false);
 
-  // Right outer wall of 2F Mezzanine
   addSolidBox(0.4, 6.2, 6.2, 10.1, F2 + 3.1, -13, ivoryWall);
-  // Left wall of 2F Mezzanine with doorway into Sweet Chats (z=-12..-8? No, doorway z=-12.2..-7.8? Keep doorway z=-12..-8 -> z=-12.5..-7.5 inside z=-15..-5)
   addSolidBox(0.4, 6.2, 2.0, -10.1, F2 + 3.1, -15.0, ivoryWall);
   addSolidBox(0.4, 6.2, 1.0, -10.1, F2 + 3.1, -10.2, ivoryWall);
 
-  // Back wall of 2F Mezzanine (z=-16) with massive opening into First Meetup Portal (x=-3.2..3.2)
   addSolidBox(6.8, 6.2, 0.4, -6.6, F2 + 3.1, -16.2, ivoryWall);
   addSolidBox(6.8, 6.2, 0.4,  6.6, F2 + 3.1, -16.2, ivoryWall);
 
@@ -734,7 +726,6 @@
   addBench(-14.5, F2, -10, 0, 0xb586d6);
 
   // --- ROOM 4: ✨ FIRST MEETUP ✨ (2F, GRAND DISNEY / PORTAL SHOWPIECE HALL) ---
-  // Dimensions: x=-10..10, z=-32..-16, y=5.0
   const fmFloor = new THREE.Mesh(
     new THREE.BoxGeometry(20, 0.35, 16),
     new THREE.MeshStandardMaterial({ map: createMarbleTexture("#2b1938", "rgba(255,195,225,0.28)", 5, 4), roughness: 0.22, metalness: 0.22 })
@@ -743,7 +734,6 @@
   fmFloor.receiveShadow = true;
   scene.add(fmFloor);
 
-  // Plush rose-gold carpet runner leading through the portal straight to the centerpiece
   const portalCarpet = new THREE.Mesh(
     new THREE.PlaneGeometry(4.0, 17.5),
     new THREE.MeshStandardMaterial({ color: 0xc93b6b, roughness: 0.78 })
@@ -753,13 +743,11 @@
   portalCarpet.receiveShadow = true;
   scene.add(portalCarpet);
 
-  // Starry midnight-to-blush interior walls
   const fmWallMat = new THREE.MeshStandardMaterial({ color: 0x3a204d, roughness: 0.72, metalness: 0.18 });
   addSolidBox(20.4, 8.6, 0.4, 0, F2 + 4.3, -32.2, fmWallMat);
   addSolidBox(0.4, 8.6, 16.4, -10.2, F2 + 4.3, -24, fmWallMat);
   addSolidBox(0.4, 8.6, 16.4,  10.2, F2 + 4.3, -24, fmWallMat);
 
-  // Enchanted starry sky dome ceiling
   const skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(14, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0x241338, side: THREE.BackSide })
@@ -767,7 +755,6 @@
   skyDome.position.set(0, F2 + 4.2, -24);
   scene.add(skyDome);
 
-  // Disney / Enchanted Portal Archway Entrance (at z=-16.0)
   const portalGroup = new THREE.Group();
   const neonPinkMat = new THREE.MeshBasicMaterial({ color: 0xff6fb5 });
   const neonGoldMat = new THREE.MeshBasicMaterial({ color: 0xffdf7a });
@@ -784,7 +771,6 @@
   archGlowGold.position.y = 0.6;
   portalGroup.add(archGlowGold);
 
-  // Portal side columns with glowing orb finials
   [-3.8, 3.8].forEach((px) => {
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 4.4, 16), goldMat);
     col.position.set(px, 2.2, 0);
@@ -794,17 +780,14 @@
     portalGroup.add(orb);
   });
 
-  // Grand Illuminated Portal Sign
   addSign(6.8, 1.5, 0, F2 + 5.2, -15.72, 0, "✨ FIRST MEETUP ✨", "THE GRAND SHOWPIECE HALL", "#2b133d", "#ffe8a3", "#ff7ac0", "#ff66b2");
   portalGroup.position.set(0, F2, -16.0);
   scene.add(portalGroup);
 
-  // Portal point light glow
   const portalLight = new THREE.PointLight(0xff7ac0, 1.2, 16);
   portalLight.position.set(0, F2 + 3.8, -15.5);
   scene.add(portalLight);
 
-  // Orbiting glowing stars around the portal
   const portalStars = [];
   for (let i = 0; i < 18; i++) {
     const star = new THREE.Mesh(
@@ -815,7 +798,6 @@
     scene.add(star);
   }
 
-  // Interior golden chandeliers, blossom trees, curved velvet benches & golden centerpiece glow halo
   addChandelier(-4.5, F2 + 6.4, -22.5, 0xffe4f0, 0.7);
   addChandelier( 4.5, F2 + 6.4, -22.5, 0xffe4f0, 0.7);
   addChandelier( 0.0, F2 + 6.8, -28.0, 0xfff0c4, 0.9);
@@ -826,7 +808,6 @@
   addBench(-4.8, F2, -25.0, Math.PI / 2, 0xa83e68);
   addBench( 4.8, F2, -25.0, Math.PI / 2, 0xa83e68);
 
-  // Pedestal glow halo behind the giant centerpiece frame
   const halo = new THREE.Mesh(
     new THREE.RingGeometry(2.8, 3.6, 48),
     new THREE.MeshBasicMaterial({ color: 0xffd27a, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
@@ -874,7 +855,6 @@
     art.position.z = depth / 2 + 0.012;
     group.add(art);
 
-    // Subtle frame spotlight
     if (isCenter) {
       const centerLight = new THREE.PointLight(0xffd89c, 1.15, 11);
       centerLight.position.set(0, 1.6, 2.2);
@@ -889,19 +869,17 @@
   MUSEUM_CONFIG.frames.forEach(createFrame);
 
   /* ==========================================================================
-   * 8. FLOATING GOLDEN DUST / SPARKLE PARTICLES (Atrium & First Meetup Hall)
+   * 8. FLOATING GOLDEN DUST / SPARKLE PARTICLES
    * ========================================================================== */
   const sparkleCount = 220;
   const sparkleGeo = new THREE.BufferGeometry();
   const sparklePos = new Float32Array(sparkleCount * 3);
   for (let i = 0; i < sparkleCount; i++) {
     if (i < 110) {
-      // Atrium floating golden dust
       sparklePos[i * 3]     = (Math.random() - 0.5) * 18;
       sparklePos[i * 3 + 1] = 1 + Math.random() * 9;
       sparklePos[i * 3 + 2] = (Math.random() - 0.5) * 18;
     } else {
-      // First Meetup enchanted sparkles
       sparklePos[i * 3]     = (Math.random() - 0.5) * 18;
       sparklePos[i * 3 + 1] = F2 + 0.8 + Math.random() * 7;
       sparklePos[i * 3 + 2] = -16.5 - Math.random() * 14.5;
@@ -913,10 +891,10 @@
   scene.add(sparklePoints);
 
   /* ==========================================================================
-   * 9. CUTE STYLIZED 3D CHARACTER (With Jump Pose & Ground Shadow Blob)
+   * 9. CUTE STYLIZED 3D CHARACTER
    * ========================================================================== */
   const character = new THREE.Group();
-  const bodyRoot = new THREE.Group(); // Used for squash & stretch jump animation
+  const bodyRoot = new THREE.Group();
   character.add(bodyRoot);
 
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdfc4, roughness: 0.65 });
@@ -969,7 +947,6 @@
   rightLegPivot.add(rightLeg);
   bodyRoot.add(rightLegPivot);
 
-  // Ground shadow blob
   const shadowBlob = new THREE.Mesh(
     new THREE.CircleGeometry(0.46, 20),
     new THREE.MeshBasicMaterial({ color: 0x24161a, transparent: true, opacity: 0.28 })
@@ -977,27 +954,42 @@
   shadowBlob.rotation.x = -Math.PI / 2;
   scene.add(shadowBlob);
 
-  // Spawn near the entrance facing north into the Grand Atrium
   character.position.set(0, 0, 7.6);
   scene.add(character);
 
   /* ==========================================================================
-   * 10. FLOOR HEIGHT, ROOM DETECTION & COLLISION PHYSICS
+   * 10. FLOOR HEIGHT, CHAIR/BENCH SUPPORT, ROOM DETECTION & COLLISION PHYSICS
    * ========================================================================== */
   function getFloorHeightAt(x, z, currentY) {
-    // Staircase ramp (x between -2.4 and 2.4, z between -10.0 and -2.2)
+    let groundY = 0;
+
+    // Staircase ramp
     if (Math.abs(x) <= STAIR_HALF_W + 0.15 && z <= STAIR_MAX_Z && z >= STAIR_MIN_Z) {
       const t = (STAIR_MAX_Z - z) / (STAIR_MAX_Z - STAIR_MIN_Z);
-      return Math.max(0, Math.min(F2, t * F2));
+      groundY = Math.max(groundY, Math.min(F2, t * F2));
     }
-    // 2nd Floor rooms (Mezzanine, Sweet Chats, First Meetup Hall)
+
+    // 2nd Floor rooms
     if (z <= -10.0 && currentY >= F2 - 1.2) {
-      return F2;
+      groundY = Math.max(groundY, F2);
     }
     if (z <= -16.0 && Math.abs(x) <= 10.2) {
-      return F2;
+      groundY = Math.max(groundY, F2);
     }
-    return 0;
+
+    // Walkable chair/bench tops if character is at/above the seat height
+    const pad = 0.26;
+    for (const surf of walkableSurfaces) {
+      if (
+        x >= surf.minX - pad && x <= surf.maxX + pad &&
+        z >= surf.minZ - pad && z <= surf.maxZ + pad &&
+        currentY >= surf.topY - 0.35
+      ) {
+        groundY = Math.max(groundY, surf.topY);
+      }
+    }
+
+    return groundY;
   }
 
   function detectCurrentRoom(x, y, z) {
@@ -1014,42 +1006,93 @@
   }
 
   function resolveCollisions(pos) {
-    const r = 0.42;
-    for (const box of solidColliders) {
-      if (pos.y + 1.8 < box.minY || pos.y + 0.15 > box.maxY) continue;
-      const closestX = Math.max(box.minX, Math.min(pos.x, box.maxX));
-      const closestZ = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
-      const dx = pos.x - closestX;
-      const dz = pos.z - closestZ;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < r * r) {
-        if (distSq > 0.0001) {
-          const dist = Math.sqrt(distSq);
-          pos.x += (dx / dist) * (r - dist);
-          pos.z += (dz / dist) * (r - dist);
-        } else {
-          pos.z += r;
+    const r = 0.44;
+    for (let iter = 0; iter < 2; iter++) {
+      for (const box of solidColliders) {
+        // Ignore waist/feet collision against chair/bench tops when standing on top of them
+        const isWalkableBench = walkableSurfaces.some(
+          (s) =>
+            Math.abs(s.minX - box.minX) < 0.05 &&
+            Math.abs(s.maxX - box.maxX) < 0.05 &&
+            Math.abs(s.minZ - box.minZ) < 0.05 &&
+            Math.abs(s.maxZ - box.maxZ) < 0.05 &&
+            Math.abs(s.topY - box.maxY) < 0.05
+        );
+        const footCheckY = isWalkableBench ? pos.y + 0.72 : pos.y + 0.16;
+        if (pos.y + 1.8 < box.minY || footCheckY > box.maxY) continue;
+
+        const closestX = Math.max(box.minX, Math.min(pos.x, box.maxX));
+        const closestZ = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
+        const dx = pos.x - closestX;
+        const dz = pos.z - closestZ;
+        const distSq = dx * dx + dz * dz;
+        if (distSq < r * r) {
+          if (distSq > 0.0001) {
+            const dist = Math.sqrt(distSq);
+            pos.x += (dx / dist) * (r - dist);
+            pos.z += (dz / dist) * (r - dist);
+          } else {
+            const penLeft = Math.abs(pos.x - box.minX);
+            const penRight = Math.abs(box.maxX - pos.x);
+            const penBack = Math.abs(pos.z - box.minZ);
+            const penFront = Math.abs(box.maxZ - pos.z);
+            const minPen = Math.min(penLeft, penRight, penBack, penFront);
+            if (minPen === penLeft) pos.x = box.minX - r;
+            else if (minPen === penRight) pos.x = box.maxX + r;
+            else if (minPen === penBack) pos.z = box.minZ - r;
+            else pos.z = box.maxZ + r;
+          }
         }
       }
+    }
+
+    // Hard outer museum safety clamps (prevents any out-of-bounds glitch)
+    if (pos.y < F2 - 0.8) {
+      if (pos.x < -10.0 && pos.z >= -5.2 && pos.z <= 5.2) {
+        pos.x = Math.max(-19.5, Math.min(-10.45, pos.x));
+        pos.z = Math.max(-4.55, Math.min(4.55, pos.z));
+      } else if (pos.x > 10.0 && pos.z >= -5.2 && pos.z <= 5.2) {
+        pos.x = Math.max(10.45, Math.min(20.5, pos.x));
+        pos.z = Math.max(-4.55, Math.min(4.55, pos.z));
+      } else {
+        pos.x = Math.max(-9.4, Math.min(9.4, pos.x));
+        pos.z = Math.max(-9.6, Math.min(9.5, pos.z));
+      }
+    } else if (pos.z < -16.0) {
+      pos.x = Math.max(-9.5, Math.min(9.5, pos.x));
+      pos.z = Math.max(-31.5, Math.min(-16.2, pos.z));
+    } else if (pos.x < -10.0) {
+      pos.x = Math.max(-18.5, Math.min(-9.8, pos.x));
+      pos.z = Math.max(-14.5, Math.min(-5.3, pos.z));
+    } else {
+      pos.x = Math.max(-9.4, Math.min(9.4, pos.x));
+      pos.z = Math.max(-15.6, Math.min(-10.3, pos.z));
     }
   }
 
   /* ==========================================================================
-   * 11. CONTROLS (PC Keyboard, Mouse Drag, Mobile D-Pad, JUMP Button, Swipe)
+   * 11. CONTROLS (Joystick, Upper-Right Look Drag, Auto-Follow Camera, Jump)
    * ========================================================================== */
   const moveState = { forward: false, backward: false, left: false, right: false };
   const turnState = { left: false, right: false };
+  const joystickVec = { x: 0, y: 0 };
+
   let velY = 0;
   let isGrounded = true;
   let cameraYaw = 0;
   let cameraPitch = 0.24;
   const cameraDist = 5.1;
 
+  let isManualLooking = false;
+  let lookPointerId = null;
+  let lastLookX = 0;
+  let lastLookY = 0;
+
   function triggerJump() {
     if (isGrounded) {
       velY = MUSEUM_CONFIG.jumpVelocity;
       isGrounded = false;
-      bodyRoot.scale.set(0.84, 1.2, 0.84); // Stretch on takeoff
+      bodyRoot.scale.set(0.84, 1.2, 0.84);
     }
   }
 
@@ -1079,37 +1122,105 @@
     }
   });
 
-  let isDragging = false, lastX = 0, lastY = 0;
-  function startDrag(x, y) { isDragging = true; lastX = x; lastY = y; }
-  function moveDrag(x, y) {
-    if (!isDragging) return;
-    cameraYaw -= (x - lastX) * 0.0065;
-    cameraPitch = Math.max(0.05, Math.min(0.68, cameraPitch + (y - lastY) * 0.0045));
-    lastX = x; lastY = y;
+  // Upper-right touch look drag (releases back to auto-follow behind character)
+  const lookZone = document.getElementById("upper-right-look-zone");
+  lookZone.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    lookPointerId = e.pointerId;
+    isManualLooking = true;
+    lastLookX = e.clientX;
+    lastLookY = e.clientY;
+    lookZone.setPointerCapture(e.pointerId);
+  });
+
+  lookZone.addEventListener("pointermove", (e) => {
+    if (!isManualLooking || e.pointerId !== lookPointerId) return;
+    const dx = e.clientX - lastLookX;
+    const dy = e.clientY - lastLookY;
+    cameraYaw -= dx * 0.0085;
+    cameraPitch = Math.max(0.05, Math.min(0.68, cameraPitch + dy * 0.0055));
+    lastLookX = e.clientX;
+    lastLookY = e.clientY;
+  });
+
+  function stopLookZone(e) {
+    if (e && e.pointerId !== undefined && e.pointerId !== lookPointerId) return;
+    isManualLooking = false;
+    lookPointerId = null;
   }
-  function endDrag() { isDragging = false; }
+  lookZone.addEventListener("pointerup", stopLookZone);
+  lookZone.addEventListener("pointercancel", stopLookZone);
 
-  canvas.addEventListener("mousedown", (e) => startDrag(e.clientX, e.clientY));
-  window.addEventListener("mousemove", (e) => moveDrag(e.clientX, e.clientY));
-  window.addEventListener("mouseup", endDrag);
+  // Desktop mouse drag fallback outside HUD/controls
+  let isMouseDragging = false, lastMouseX = 0, lastMouseY = 0;
+  canvas.addEventListener("mousedown", (e) => {
+    isMouseDragging = true;
+    isManualLooking = true;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!isMouseDragging) return;
+    cameraYaw -= (e.clientX - lastMouseX) * 0.0065;
+    cameraPitch = Math.max(0.05, Math.min(0.68, cameraPitch + (e.clientY - lastMouseY) * 0.0045));
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+  });
+  window.addEventListener("mouseup", () => {
+    if (isMouseDragging) {
+      isMouseDragging = false;
+      isManualLooking = false;
+    }
+  });
 
-  canvas.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
-  window.addEventListener("touchmove", (e) => {
-    if (isDragging && e.touches.length === 1) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
-  window.addEventListener("touchend", endDrag);
+  // Analog Joystick (Bottom-Left)
+  const joystickEl = document.getElementById("mobile-joystick");
+  const joystickKnob = document.getElementById("joystick-knob");
+  let joystickPointerId = null;
 
-  // Mobile D-pad
-  document.querySelectorAll("#mobile-dpad .dpad-btn").forEach((btn) => {
-    const dir = btn.dataset.dir;
-    const on = (e) => { e.preventDefault(); e.stopPropagation(); moveState[dir] = true; btn.classList.add("pressed"); };
-    const off = (e) => { e.preventDefault(); e.stopPropagation(); moveState[dir] = false; btn.classList.remove("pressed"); };
-    btn.addEventListener("pointerdown", on);
-    btn.addEventListener("pointerup", off);
-    btn.addEventListener("pointerleave", off);
-    btn.addEventListener("pointercancel", off);
+  function updateJoystick(clientX, clientY) {
+    const rect = joystickEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.36;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    joystickVec.x = dx / maxR;
+    joystickVec.y = dy / maxR;
+  }
+
+  function resetJoystick() {
+    joystickPointerId = null;
+    joystickVec.x = 0;
+    joystickVec.y = 0;
+    joystickKnob.style.transform = "translate(0px, 0px)";
+  }
+
+  joystickEl.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    joystickPointerId = e.pointerId;
+    joystickEl.setPointerCapture(e.pointerId);
+    updateJoystick(e.clientX, e.clientY);
+  });
+
+  joystickEl.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== joystickPointerId) return;
+    e.preventDefault();
+    updateJoystick(e.clientX, e.clientY);
+  });
+
+  joystickEl.addEventListener("pointerup", (e) => {
+    if (e.pointerId === joystickPointerId) resetJoystick();
+  });
+  joystickEl.addEventListener("pointercancel", (e) => {
+    if (e.pointerId === joystickPointerId) resetJoystick();
   });
 
   // Mobile JUMP button
@@ -1125,13 +1236,14 @@
 
   // Toggle mobile controls
   const toggleBtn = document.getElementById("toggle-controls-btn");
-  const mobileDpad = document.getElementById("mobile-dpad");
+  const mobileJoystick = document.getElementById("mobile-joystick");
   const mobileJumpWrap = document.getElementById("mobile-jump-wrap");
   let controlsOn = true;
   toggleBtn.addEventListener("click", () => {
     controlsOn = !controlsOn;
-    mobileDpad.style.display = controlsOn ? "grid" : "none";
+    mobileJoystick.style.display = controlsOn ? "flex" : "none";
     mobileJumpWrap.style.display = controlsOn ? "flex" : "none";
+    lookZone.style.display = controlsOn ? "block" : "none";
     toggleBtn.textContent = controlsOn ? "Controls: ON" : "Controls: OFF";
   });
 
@@ -1146,32 +1258,53 @@
   const clock = new THREE.Clock();
   let walkCycle = 0;
 
+  function shortestAngleDiff(target, current) {
+    let diff = target - current;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    return diff;
+  }
+
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
 
-    if (turnState.left) cameraYaw += MUSEUM_CONFIG.cameraTurnSpeed * dt;
-    if (turnState.right) cameraYaw -= MUSEUM_CONFIG.cameraTurnSpeed * dt;
+    if (turnState.left) {
+      isManualLooking = true;
+      cameraYaw += MUSEUM_CONFIG.cameraTurnSpeed * dt;
+    } else if (turnState.right) {
+      isManualLooking = true;
+      cameraYaw -= MUSEUM_CONFIG.cameraTurnSpeed * dt;
+    }
 
-    // Movement relative to camera yaw
-    const ix = (moveState.right ? 1 : 0) - (moveState.left ? 1 : 0);
-    const iz = (moveState.backward ? 1 : 0) - (moveState.forward ? 1 : 0);
-    const moving = ix !== 0 || iz !== 0;
+    // Combined joystick + keyboard input
+    const keyX = (moveState.right ? 1 : 0) - (moveState.left ? 1 : 0);
+    const keyZ = (moveState.backward ? 1 : 0) - (moveState.forward ? 1 : 0);
+    let ix = joystickVec.x !== 0 ? joystickVec.x : keyX;
+    let iz = joystickVec.y !== 0 ? joystickVec.y : keyZ;
+    const mag = Math.hypot(ix, iz);
+    if (mag > 1) {
+      ix /= mag;
+      iz /= mag;
+    }
+    const moving = mag > 0.08;
 
     if (moving) {
       const fwd = new THREE.Vector3(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
       const right = new THREE.Vector3(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
       const dir = new THREE.Vector3().addScaledVector(fwd, -iz).addScaledVector(right, ix).normalize();
 
-      character.position.addScaledVector(dir, MUSEUM_CONFIG.moveSpeed * dt);
+      character.position.addScaledVector(dir, MUSEUM_CONFIG.moveSpeed * Math.min(1, mag) * dt);
       resolveCollisions(character.position);
 
       const targetYaw = Math.atan2(-dir.x, -dir.z);
-      let diff = targetYaw - character.rotation.y;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      character.rotation.y += diff * Math.min(1, dt * 12);
+      character.rotation.y += shortestAngleDiff(targetYaw, character.rotation.y) * Math.min(1, dt * 13);
+
+      // Auto-align camera behind character's facing direction when walking
+      if (!isManualLooking) {
+        cameraYaw += shortestAngleDiff(character.rotation.y, cameraYaw) * Math.min(1, dt * 6.5);
+      }
 
       if (isGrounded) {
         walkCycle += dt * 11;
@@ -1188,54 +1321,54 @@
       rightLegPivot.rotation.x *= 0.82;
     }
 
-    // Gravity & Floor Height Calculation
+    // Gravity & Floor/Chair Height Calculation
     const floorY = getFloorHeightAt(character.position.x, character.position.z, character.position.y);
     velY -= MUSEUM_CONFIG.gravity * dt;
     character.position.y += velY * dt;
 
     if (character.position.y <= floorY) {
       if (!isGrounded && velY < -3.0) {
-        bodyRoot.scale.set(1.16, 0.82, 1.16); // Squash on landing
+        bodyRoot.scale.set(1.16, 0.82, 1.16);
       }
       character.position.y = floorY;
       velY = 0;
       isGrounded = true;
     } else {
       isGrounded = false;
-      // Cute airborne jump pose
       leftArmPivot.rotation.x = -0.65;
       rightArmPivot.rotation.x = -0.65;
       leftLegPivot.rotation.x = 0.25;
       rightLegPivot.rotation.x = -0.25;
     }
 
-    // Smoothly return squash/stretch to normal (1,1,1)
+    resolveCollisions(character.position);
+
     bodyRoot.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 10));
 
-    // Update ground shadow blob beneath character
-    shadowBlob.position.set(character.position.x, floorY + 0.03, character.position.z);
-    const heightAbove = Math.max(0, character.position.y - floorY);
+    // Ground shadow blob
+    const currentGround = getFloorHeightAt(character.position.x, character.position.z, character.position.y);
+    shadowBlob.position.set(character.position.x, currentGround + 0.03, character.position.z);
+    const heightAbove = Math.max(0, character.position.y - currentGround);
     const sScale = Math.max(0.45, 1 - heightAbove * 0.16);
     shadowBlob.scale.set(sScale, sScale, 1);
 
-    // Update orbiting portal stars
+    // Orbiting portal stars
     portalStars.forEach((s) => {
       const a = s.angle + elapsed * s.speed;
       s.mesh.position.set(Math.cos(a) * s.radius, F2 + 2.7 + Math.sin(a) * (s.radius * 0.72), -15.6 + Math.sin(a * 2) * 0.35);
       s.mesh.rotation.y += dt * 1.6;
     });
 
-    // Gentle floating dust drift
     sparklePoints.rotation.y = Math.sin(elapsed * 0.08) * 0.05;
 
-    // Smooth third-person follow camera
+    // Third-person follow camera
     const desiredX = character.position.x + Math.sin(cameraYaw) * Math.cos(cameraPitch) * cameraDist;
     const desiredY = character.position.y + 1.85 + Math.sin(cameraPitch) * cameraDist;
     const desiredZ = character.position.z + Math.cos(cameraYaw) * Math.cos(cameraPitch) * cameraDist;
-    camera.position.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), 0.14);
+    camera.position.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), 0.16);
     camera.lookAt(character.position.x, character.position.y + 1.45, character.position.z);
 
-    // Update Dynamic HUD Room & Floor Indicator
+    // Dynamic HUD
     const room = detectCurrentRoom(character.position.x, character.position.y, character.position.z);
     if (room.name !== lastRoomLabel) {
       lastRoomLabel = room.name;
